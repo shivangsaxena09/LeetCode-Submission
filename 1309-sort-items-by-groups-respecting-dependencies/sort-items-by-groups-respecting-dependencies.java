@@ -1,88 +1,52 @@
-import java.util.*;
-
 class Solution {
     public int[] sortItems(int n, int m, int[] group, List<List<Integer>> beforeItems) {
-        int groupCount = m;
+        int groupId = m;
         for (int i = 0; i < n; i++) {
-            if (group[i] == -1) {
-                group[i] = groupCount++;
-            }
+            if (group[i] == -1) group[i] = groupId++;
         }
-
-        List<List<Integer>> itemGraph = new ArrayList<>(n);
-        int[] itemInDegree = new int[n];
+        List<Integer>[] itemGraph = new List[n];
+        List<Integer>[] groupGraph = new List[groupId];
+        for (int i = 0; i < n; i++) itemGraph[i] = new ArrayList<>();
+        for (int i = 0; i < groupId; i++) groupGraph[i] = new ArrayList<>();
+        int[] itemIndeg = new int[n];
+        int[] groupIndeg = new int[groupId];
         for (int i = 0; i < n; i++) {
-            itemGraph.add(new ArrayList<>());
-        }
-
-        List<List<Integer>> groupGraph = new ArrayList<>(groupCount);
-        int[] groupInDegree = new int[groupCount];
-        for (int i = 0; i < groupCount; i++) {
-            groupGraph.add(new ArrayList<>());
-        }
-
-        for (int i = 0; i < n; i++) {
-            int toGroup = group[i];
-            for (int prev : beforeItems.get(i)) {
-                itemGraph.get(prev).add(i);
-                itemInDegree[i]++;
-
-                int fromGroup = group[prev];
-                if (fromGroup != toGroup) {
-                    groupGraph.get(fromGroup).add(toGroup);
-                    groupInDegree[toGroup]++;
+            for (int b : beforeItems.get(i)) {
+                itemGraph[b].add(i);
+                itemIndeg[i]++;
+                if (group[b] != group[i]) {
+                    groupGraph[group[b]].add(group[i]);
+                    groupIndeg[group[i]]++;
                 }
             }
         }
-
-        List<Integer> sortedGroups = topoSort(groupGraph, groupInDegree, groupCount);
-        if (sortedGroups.isEmpty()) {
-            return new int[0];
-        }
-
-        List<Integer> sortedItems = topoSort(itemGraph, itemInDegree, n);
-        if (sortedItems.isEmpty()) {
-            return new int[0];
-        }
-
-        Map<Integer, List<Integer>> groupedItems = new HashMap<>(groupCount);
-        for (int item : sortedItems) {
-            groupedItems.computeIfAbsent(group[item], k -> new ArrayList<>()).add(item);
-        }
-
-        int[] result = new int[n];
+        List<Integer> itemOrder = topoSort(itemGraph, itemIndeg, n);
+        List<Integer> groupOrder = topoSort(groupGraph, groupIndeg, groupId);
+        if (itemOrder.isEmpty() || groupOrder.isEmpty()) return new int[0];
+        List<Integer>[] groupItems = new List[groupId];
+        for (int i = 0; i < groupId; i++) groupItems[i] = new ArrayList<>();
+        for (int item : itemOrder) groupItems[group[item]].add(item);
+        int[] res = new int[n];
         int idx = 0;
-        for (int g : sortedGroups) {
-            List<Integer> itemsInGroup = groupedItems.get(g);
-            if (itemsInGroup != null) {
-                for (int item : itemsInGroup) {
-                    result[idx++] = item;
-                }
-            }
+        for (int g : groupOrder) {
+            for (int item : groupItems[g]) res[idx++] = item;
         }
-
-        return result;
+        return res;
     }
-
-    private List<Integer> topoSort(List<List<Integer>> graph, int[] inDegree, int totalNodes) {
-        Deque<Integer> queue = new ArrayDeque<>();
-        for (int i = 0; i < totalNodes; i++) {
-            if (inDegree[i] == 0) {
-                queue.offer(i);
+    private List<Integer> topoSort(List<Integer>[] graph, int[] indeg, int size) {
+        int[] queue = new int[size];
+        int head = 0, tail = 0;
+        for (int i = 0; i < size; i++) {
+            if (indeg[i] == 0) queue[tail++] = i;
+        }
+        List<Integer> order = new ArrayList<>(size);
+        while (head < tail) {
+            int u = queue[head++];
+            order.add(u);
+            for (int v : graph[u]) {
+                if (--indeg[v] == 0) queue[tail++] = v;
             }
         }
-
-        List<Integer> order = new ArrayList<>(totalNodes);
-        while (!queue.isEmpty()) {
-            int curr = queue.poll();
-            order.add(curr);
-            for (int next : graph.get(curr)) {
-                if (--inDegree[next] == 0) {
-                    queue.offer(next);
-                }
-            }
-        }
-
-        return order.size() == totalNodes ? order : Collections.emptyList();
+        return order.size() == size ? order : new ArrayList<>();
     }
 }
