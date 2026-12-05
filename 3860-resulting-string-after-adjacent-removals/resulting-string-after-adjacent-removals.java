@@ -1,23 +1,21 @@
 class Solution {
     public String resultingString(String s) {
-        StringBuilder sb = new StringBuilder();
-        
-        for (int i = 0; i < s.length(); i++) {
-            char curr = s.charAt(i);
-            int len = sb.length();
-            
-            if (len > 0 && isConsecutive(sb.charAt(len - 1), curr)) {
-                sb.deleteCharAt(len - 1);
+        char[] a = s.toCharArray();   
+        int top = 0;
+        for (int i = 0; i < a.length; i++) {
+            char c = a[i];
+            if (top > 0 && isConsecutive(a[top - 1], c)) {
+                top--;
             } else {
-                sb.append(curr);
+                a[top++] = c;
             }
         }
-        
-        return sb.toString();
+
+        return new String(a, 0, top);
     }
-    
-    private boolean isConsecutive(char a, char b) {
-        int diff = Math.abs(a - b);
-        return diff == 1 || diff == 25;
+
+    private boolean isConsecutive(char x, char y) {
+        int d = Math.abs(x - y);
+        return d == 1 || d == 25;
     }
 }
